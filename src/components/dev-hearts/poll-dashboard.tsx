@@ -1,0 +1,236 @@
+'use client';
+
+import * as React from 'react';
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import { Heart, HeartCrack, Loader2 } from 'lucide-react';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { signInAnonymously } from 'firebase/auth';
+
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { ChartConfig, ChartContainer } from '../ui/chart';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth, useCollection, useFirestore, useUser } from '@/firebase';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
+type Vote = {
+  id: string;
+  status: 'partnered' | 'single';
+};
+
+const chartConfig = {
+  partnered: {
+    label: 'Partnered',
+    color: 'hsl(var(--primary))',
+  },
+  single: {
+    label: 'Single',
+    color: 'hsl(var(--accent))',
+  },
+} satisfies ChartConfig;
+
+export function RelationshipPollDashboard() {
+  const firestore = useFirestore();
+  const auth = useAuth();
+  const { user, loading: userLoading } = useUser();
+  const { toast } = useToast();
+
+  const [voted, setVoted] = React.useState(false);
+  const [isVoting, setIsVoting] = React.useState(false);
+
+  const votesQuery = React.useMemo(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'poll-votes');
+  }, [firestore]);
+
+  const { data: votes, loading: votesLoading } = useCollection<Vote>(votesQuery);
+
+  const pollData = React.useMemo(() => {
+    if (!votes) {
+      return {
+        chartData: [{ status: 'Status', partnered: 0, single: 0 }],
+        partneredCount: 0,
+        singleCount: 0,
+        totalVotes: 0,
+        partneredPercentage: 0,
+        singlePercentage: 0,
+      };
+    }
+    const partneredCount = votes.filter((v) => v.status === 'partnered').length;
+    const singleCount = votes.filter((v) => v.status === 'single').length;
+    const totalVotes = partneredCount + singleCount;
+    const partneredPercentage =
+      totalVotes > 0 ? Math.round((partneredCount / totalVotes) * 100) : 0;
+    const singlePercentage =
+      totalVotes > 0 ? Math.round((singleCount / totalVotes) * 100) : 0;
+
+    return {
+      chartData: [
+        { status: 'Status', partnered: partneredCount, single: singleCount },
+      ],
+      partneredCount,
+      singleCount,
+      totalVotes,
+      partneredPercentage,
+      singlePercentage,
+    };
+  }, [votes]);
+
+  React.useEffect(() => {
+    if (!userLoading && !user && auth) {
+      signInAnonymously(auth).catch((error) => {
+        console.error('Anonymous sign-in failed', error);
+        toast({
+          variant: 'destructive',
+          title: 'Connection Error',
+          description: 'Could not connect to the poll service.',
+        });
+      });
+    }
+  }, [user, userLoading, auth, toast]);
+
+  const handleVote = (status: 'partnered' | 'single') => {
+    if (!firestore || !auth?.currentUser) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Cannot connect to the database. Please try again later.',
+      });
+      return;
+    }
+
+    if (voted) {
+      toast({
+        title: 'Already Voted!',
+        description:
+          'We appreciate your enthusiasm, but you can only vote once.',
+      });
+      return;
+    }
+
+    setIsVoting(true);
+    const votesCollection = collection(firestore, 'poll-votes');
+    addDoc(votesCollection, {
+      status,
+      createdAt: serverTimestamp(),
+      userId: auth.currentUser.uid,
+    })
+      .then(() => {
+        setVoted(true);
+        toast({
+          title: 'Vote Counted!',
+          description: 'Thanks for participating in the dev community poll!',
+        });
+      })
+      .catch((error: any) => {
+        const permissionError = new FirestorePermissionError({
+          path: votesCollection.path,
+          operation: 'create',
+          requestResourceData: { status, userId: auth.currentUser?.uid },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      })
+      .finally(() => {
+        setIsVoting(false);
+      });
+  };
+
+  const isLoading = userLoading || votesLoading;
+
+  return (
+    <Card className="border-primary/20 shadow-lg shadow-primary/10">
+      <CardHeader>
+        <CardTitle className="font-headline">Are you coding solo?</CardTitle>
+        <CardDescription>
+          A totally anonymous and unscientific poll for the dev community.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="flex justify-around mb-4">
+          <Button
+            variant="outline"
+            className="gap-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground"
+            onClick={() => handleVote('partnered')}
+            disabled={voted || isVoting || isLoading}
+          >
+            <Heart />
+            Partnered
+          </Button>
+          <Button
+            variant="outline"
+            className="gap-2 border-accent text-accent hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+            onClick={() => handleVote('single')}
+            disabled={voted || isVoting || isLoading}
+          >
+            <HeartCrack />
+            Single
+          </Button>
+        </div>
+        {isLoading || isVoting ? (
+          <div className="h-[120px] w-full flex items-center justify-center">
+            <Loader2 className="animate-spin text-primary" />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-center text-2xl font-bold text-muted-foreground">
+              Total Votes: {pollData.totalVotes}
+            </p>
+            <ChartContainer
+              config={chartConfig}
+              className="h-[40px] w-full"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  accessibilityLayer
+                  data={pollData.chartData}
+                  layout="vertical"
+                  margin={{ left: 0, top: 0, right: 0, bottom: 0 }}
+                >
+                  <XAxis type="number" hide />
+                  <YAxis
+                    dataKey="status"
+                    type="category"
+                    tickLine={false}
+                    axisLine={false}
+                    hide
+                  />
+                  <Bar
+                    dataKey="partnered"
+                    stackId="a"
+                    fill="var(--color-partnered)"
+                    radius={[5, 0, 0, 5]}
+                  />
+                  <Bar
+                    dataKey="single"
+                    stackId="a"
+                    fill="var(--color-single)"
+                    radius={[0, 5, 5, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+            <div className="flex justify-between text-base font-mono">
+              <div className="flex items-center gap-2">
+                <Heart className="h-4 w-4 text-primary" />
+                <span className="font-bold">{pollData.partneredPercentage}%</span>
+                <span className="text-muted-foreground">({pollData.partneredCount})</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <HeartCrack className="h-4 w-4 text-accent" />
+                 <span className="font-bold">{pollData.singlePercentage}%</span>
+                <span className="text-muted-foreground">({pollData.singleCount})</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

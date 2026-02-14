@@ -13,9 +13,9 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <AppHeader />
-      <main className="flex-1 container max-w-screen-2xl mx-auto py-8">
-        <MemeEditor text={memeText} onTextChange={setMemeText} />
+      <main className="flex-1 container max-w-screen-2xl mx-auto py-8 space-y-8">
         <MessageBoard />
+        <MemeEditor text={memeText} onTextChange={setMemeText} />
       </main>
       <footer className="py-6 md:px-8 md:py-0">
         <div className="container flex flex-col items-center justify-center gap-4 md:h-24 md:flex-row">
