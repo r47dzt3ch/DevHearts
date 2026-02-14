@@ -7,6 +7,7 @@ import { DevHeartsLogo } from '@/components/icons';
 import { MemeEditor } from '@/components/dev-hearts/meme-editor';
 import { TemplateBrowser } from '@/components/dev-hearts/template-browser';
 import { RelationshipPoll } from '@/components/dev-hearts/poll';
+import { MessageBoard } from '@/components/dev-hearts/message-board';
 
 export default function Home() {
   const [templates] = useState<MemeTemplate[]>(PlaceHolderImages);
@@ -47,6 +48,7 @@ export default function Home() {
             />
           </div>
         </div>
+        <MessageBoard />
       </main>
       <footer className="py-6 md:px-8 md:py-0">
         <div className="container flex flex-col items-center justify-center gap-4 md:h-24 md:flex-row">
