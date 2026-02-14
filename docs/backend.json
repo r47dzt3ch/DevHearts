@@ -53,6 +53,36 @@
         "createdAt",
         "userId"
       ]
+    },
+    "PrivateMessage": {
+      "title": "Private Message",
+      "description": "A private message between two users.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The content of the message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the message was sent."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "The UID of the user who sent the message."
+        },
+        "recipientId": {
+          "type": "string",
+          "description": "The UID of the user who received the message."
+        }
+      },
+      "required": [
+        "text",
+        "createdAt",
+        "senderId",
+        "recipientId"
+      ]
     }
   },
   "auth": {
@@ -72,6 +102,12 @@
         "$ref": "#/entities/Message"
       },
       "description": "Collection to store all public messages."
+    },
+    "/private_messages/{privateMessageId}": {
+      "schema": {
+        "$ref": "#/entities/PrivateMessage"
+      },
+      "description": "Collection to store private messages between users."
     }
   }
 }

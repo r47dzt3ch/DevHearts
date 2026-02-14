@@ -14,5 +14,12 @@ service cloud.firestore {
       // Allow only authenticated users to create a message
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
     }
+
+    match /private_messages/{privateMessageId} {
+      // Allow users to send private messages
+      allow create: if request.auth != null && request.resource.data.senderId == request.auth.uid;
+      // Allow users to read private messages sent to them
+      allow read: if request.auth != null && request.auth.uid == resource.data.recipientId;
+    }
   }
 }
