@@ -50,6 +50,10 @@
         "userId": {
           "type": "string",
           "description": "The UID of the user who posted the message."
+        },
+        "likeCount": {
+          "type": "number",
+          "description": "Number of likes."
         }
       },
       "required": [

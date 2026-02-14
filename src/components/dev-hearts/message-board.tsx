@@ -4,10 +4,13 @@ import * as React from 'react';
 import {
   addDoc,
   collection,
+  doc,
+  increment,
   limit,
   orderBy,
   query,
   serverTimestamp,
+  updateDoc,
 } from 'firebase/firestore';
 import { useAuth, useCollection, useFirestore, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
@@ -19,13 +22,14 @@ import {
   CardTitle,
   CardFooter,
 } from '@/components/ui/card';
-import { Loader2, MessageSquare, Send } from 'lucide-react';
+import { Loader2, MessageSquare, Send, Heart } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { PrivateMessageDialog } from './private-message-dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { FloatingHearts } from './floating-hearts';
 
 type Message = {
   id: string;
@@ -36,6 +40,7 @@ type Message = {
     nanoseconds: number;
   };
   userId: string;
+  likeCount?: number;
 };
 
 export function MessageBoard() {
@@ -46,6 +51,9 @@ export function MessageBoard() {
   const [codeName, setCodeName] = React.useState('');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [pmRecipientId, setPmRecipientId] = React.useState<string | null>(null);
+  const [animatingMsgId, setAnimatingMsgId] = React.useState<string | null>(
+    null
+  );
 
   const messagesQuery = React.useMemo(() => {
     if (!firestore) return null;
@@ -58,6 +66,25 @@ export function MessageBoard() {
 
   const { data: messages, loading: messagesLoading } =
     useCollection<Message>(messagesQuery);
+
+  const handleLike = (messageId: string) => {
+    if (!firestore || !user) return;
+
+    setAnimatingMsgId(messageId);
+    setTimeout(() => setAnimatingMsgId(null), 2000); // Animation duration
+
+    const messageRef = doc(firestore, 'messages', messageId);
+    updateDoc(messageRef, {
+      likeCount: increment(1),
+    }).catch(() => {
+      const permissionError = new FirestorePermissionError({
+        path: messageRef.path,
+        operation: 'update',
+        requestResourceData: { likeCount: 'increment' },
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,10 +100,12 @@ export function MessageBoard() {
       createdAt: any;
       userId: string;
       codeName?: string;
+      likeCount: number;
     } = {
       text: newMessage,
       createdAt: serverTimestamp(),
       userId: auth.currentUser.uid,
+      likeCount: 0,
     };
 
     if (codeName.trim()) {
@@ -130,8 +159,9 @@ export function MessageBoard() {
                 {messages?.map((msg) => (
                   <Card
                     key={msg.id}
-                    className="flex flex-col bg-card/50 hover:border-primary/50 transition-colors"
+                    className="relative flex flex-col bg-card/50 hover:border-primary/50 transition-colors overflow-hidden"
                   >
+                    {animatingMsgId === msg.id && <FloatingHearts />}
                     <CardContent className="p-4 flex-grow">
                       <pre className="font-code text-sm whitespace-pre-wrap break-words">
                         <code>{msg.text}</code>
@@ -148,16 +178,30 @@ export function MessageBoard() {
                             )
                           : 'just now'}
                       </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 hover:bg-accent/50"
-                        onClick={() => setPmRecipientId(msg.userId)}
-                        disabled={!user || user.uid === msg.userId}
-                      >
-                        <Send className="h-4 w-4 text-accent" />
-                        <span className="sr-only">Send private message</span>
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                          onClick={() => handleLike(msg.id)}
+                          disabled={!user}
+                        >
+                          <Heart className="h-4 w-4" />
+                          <span className="ml-1.5 text-sm tabular-nums">
+                            {msg.likeCount || 0}
+                          </span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 hover:bg-accent/50"
+                          onClick={() => setPmRecipientId(msg.userId)}
+                          disabled={!user || user.uid === msg.userId}
+                        >
+                          <Send className="h-4 w-4 text-accent" />
+                          <span className="sr-only">Send private message</span>
+                        </Button>
+                      </div>
                     </CardFooter>
                   </Card>
                 ))}
