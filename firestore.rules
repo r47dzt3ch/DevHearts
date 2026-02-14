@@ -12,7 +12,9 @@ service cloud.firestore {
       // Allow anyone to read messages
       allow read: if true;
       // Allow only authenticated users to create a message
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null 
+                    && request.resource.data.userId == request.auth.uid
+                    && (!('codeName' in request.resource.data) || (request.resource.data.codeName is string && request.resource.data.codeName.size() <= 50));
     }
 
     match /private_messages/{privateMessageId} {

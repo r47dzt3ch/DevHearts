@@ -38,6 +38,10 @@
           "type": "string",
           "description": "The content of the message."
         },
+        "codeName": {
+          "type": "string",
+          "description": "An optional code name or alias for the sender."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

@@ -12,18 +12,25 @@ import {
 import { useAuth, useCollection, useFirestore, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Loader2, MessageSquare, Send, Heart } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from '@/components/ui/card';
+import { Loader2, MessageSquare, Send } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { PrivateMessageDialog } from './private-message-dialog';
-import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
 
 type Message = {
   id: string;
   text: string;
+  codeName?: string;
   createdAt: {
     seconds: number;
     nanoseconds: number;
@@ -36,6 +43,7 @@ export function MessageBoard() {
   const auth = useAuth();
   const { user } = useUser();
   const [newMessage, setNewMessage] = React.useState('');
+  const [codeName, setCodeName] = React.useState('');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [pmRecipientId, setPmRecipientId] = React.useState<string | null>(null);
 
@@ -59,20 +67,33 @@ export function MessageBoard() {
 
     setIsSubmitting(true);
     const messagesCollection = collection(firestore, 'messages');
-    addDoc(messagesCollection, {
+
+    const messageData: {
+      text: string;
+      createdAt: any;
+      userId: string;
+      codeName?: string;
+    } = {
       text: newMessage,
       createdAt: serverTimestamp(),
       userId: auth.currentUser.uid,
-    })
+    };
+
+    if (codeName.trim()) {
+      messageData.codeName = codeName.trim();
+    }
+
+    addDoc(messagesCollection, messageData)
       .then(() => {
         setNewMessage('');
+        setCodeName('');
       })
       .catch(() => {
         const permissionError = new FirestorePermissionError({
           path: messagesCollection.path,
           operation: 'create',
           requestResourceData: {
-            text: newMessage,
+            ...messageData,
             userId: auth.currentUser?.uid,
           },
         });
@@ -116,15 +137,17 @@ export function MessageBoard() {
                         <code>{msg.text}</code>
                       </pre>
                     </CardContent>
-                    <CardFooter className="p-2 bg-background/50 flex justify-between items-center">
-                      <p className="text-xs text-muted-foreground">
+                    <CardFooter className="p-2 bg-background/50 flex justify-between items-center text-xs text-muted-foreground">
+                      <span>
+                        {msg.codeName ? `~ ${msg.codeName}` : 'anonymous'}
+                        {' - '}
                         {msg.createdAt
                           ? formatDistanceToNow(
                               new Date(msg.createdAt.seconds * 1000),
                               { addSuffix: true }
                             )
                           : 'just now'}
-                      </p>
+                      </span>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -140,23 +163,34 @@ export function MessageBoard() {
                 ))}
               </div>
             </ScrollArea>
-            <form onSubmit={handleSubmit} className="flex gap-2">
-              <Input
+            <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+              <Textarea
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 placeholder="Share some love with the community..."
                 disabled={!user || isSubmitting}
+                className="min-h-[80px]"
               />
-              <Button
-                type="submit"
-                disabled={!user || isSubmitting || !newMessage.trim()}
-              >
-                {isSubmitting ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  'Post Note'
-                )}
-              </Button>
+              <div className="flex gap-2">
+                <Input
+                  value={codeName}
+                  onChange={(e) => setCodeName(e.target.value)}
+                  placeholder="Your code name (optional)"
+                  disabled={!user || isSubmitting}
+                  className="w-1/2"
+                />
+                <Button
+                  type="submit"
+                  disabled={!user || isSubmitting || !newMessage.trim()}
+                  className="flex-grow"
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    'Post Note'
+                  )}
+                </Button>
+              </div>
             </form>
           </div>
         </CardContent>
