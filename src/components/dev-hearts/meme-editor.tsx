@@ -1,0 +1,233 @@
+'use client';
+
+import * as React from 'react';
+import {
+  Copy,
+  Download,
+  Loader2,
+  Share2,
+  Sparkles,
+  Wand2,
+} from 'lucide-react';
+import { z } from 'zod';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+
+import type { MemeTemplate } from '@/lib/placeholder-images';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { suggestMemeCaptionsAction } from '@/app/actions';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+
+interface MemeEditorProps {
+  template: MemeTemplate;
+  text: string;
+  onTextChange: (text: string) => void;
+}
+
+const formSchema = z.object({
+  keywords: z.string().min(2, {
+    message: 'Please enter at least 2 characters.',
+  }),
+});
+
+export function MemeEditor({
+  template,
+  text,
+  onTextChange,
+}: MemeEditorProps) {
+  const { toast } = useToast();
+  const [suggestions, setSuggestions] = React.useState<string[]>([]);
+  const [isSuggesting, setIsSuggesting] = React.useState(false);
+  const memePreviewRef = React.useRef<HTMLDivElement>(null);
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      keywords: '',
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSuggesting(true);
+    setSuggestions([]);
+    const result = await suggestMemeCaptionsAction({
+      keywords: values.keywords,
+      templateDescription: template.description,
+    });
+
+    if (result.success && result.suggestions) {
+      setSuggestions(result.suggestions);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Something went wrong.',
+        description: result.error,
+      });
+    }
+    setIsSuggesting(false);
+  }
+
+  const handleSuggestionSelect = (suggestion: string) => {
+    onTextChange(suggestion);
+    setSuggestions([]);
+    form.reset();
+  };
+
+  const handleCopyToClipboard = () => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: 'Copied to clipboard!',
+      description: 'Your witty caption is ready to be pasted.',
+    });
+  };
+
+  return (
+    <div className="space-y-8">
+      <Card className="overflow-hidden border-primary/20 shadow-lg shadow-primary/10">
+        <CardContent className="p-0">
+          <div
+            ref={memePreviewRef}
+            className="aspect-[4/3] w-full bg-cover bg-center bg-no-repeat relative"
+            style={{ backgroundImage: `url(${template.imageUrl})` }}
+            data-ai-hint={template.imageHint}
+          >
+            <pre className="absolute inset-0 flex items-center justify-center p-8">
+              <code className="font-code text-white text-2xl text-center break-words whitespace-pre-wrap bg-black/50 p-4 rounded-md drop-shadow-lg">
+                {text}
+              </code>
+            </pre>
+          </div>
+        </CardContent>
+        <CardFooter className="flex items-center justify-end gap-2 bg-card/50 p-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleCopyToClipboard}
+            className="hover:text-primary hover:bg-primary/10"
+          >
+            <Copy className="h-5 w-5" />
+            <span className="sr-only">Copy text</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hover:text-primary hover:bg-primary/10"
+          >
+            <Download className="h-5 w-5" />
+            <span className="sr-only">Download meme</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hover:text-primary hover:bg-primary/10"
+          >
+            <Share2 className="h-5 w-5" />
+            <span className="sr-only">Share meme</span>
+          </Button>
+        </CardFooter>
+      </Card>
+      <Card className="border-primary/20 shadow-lg shadow-primary/10">
+        <CardHeader>
+          <CardTitle className="font-headline text-2xl flex items-center gap-2">
+            <Wand2 className="text-primary" />
+            Meme Editor
+          </CardTitle>
+          <CardDescription>
+            Enter your custom code or text below. Use the AI tool for creative
+            inspiration!
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Textarea
+            placeholder="<3"
+            value={text}
+            onChange={(e) => onTextChange(e.target.value)}
+            className="min-h-[120px] font-code text-base focus:ring-primary focus:ring-offset-background"
+          />
+
+          <div className="rounded-lg border border-accent/20 bg-accent/5 p-4 space-y-4">
+            <Form {...form}>
+              <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-4"
+              >
+                <FormField
+                  control={form.control}
+                  name="keywords"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2 font-semibold text-foreground">
+                        <Sparkles className="h-4 w-4 text-accent" />
+                        AI Caption Tool
+                      </FormLabel>
+                      <div className="flex items-start gap-2">
+                        <FormControl>
+                          <Input
+                            placeholder="e.g., 'merge conflict', 'async love'"
+                            {...field}
+                            className="focus:ring-accent"
+                          />
+                        </FormControl>
+                        <DropdownMenu open={suggestions.length > 0}>
+                          <DropdownMenuTrigger asChild>
+                            <Button type="submit" disabled={isSuggesting}>
+                              {isSuggesting ? (
+                                <Loader2 className="animate-spin" />
+                              ) : (
+                                'Suggest'
+                              )}
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align="end"
+                            className="w-72 bg-background border-accent/50"
+                          >
+                            {suggestions.map((s, i) => (
+                              <DropdownMenuItem
+                                key={i}
+                                onSelect={() => handleSuggestionSelect(s)}
+                                className="cursor-pointer hover:!bg-accent/20"
+                              >
+                                {s}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </form>
+            </Form>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

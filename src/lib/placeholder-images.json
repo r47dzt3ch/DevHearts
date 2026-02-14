@@ -1,3 +1,40 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "distracted-dev",
+      "description": "Distracted Boyfriend: A developer looking at a new shiny framework, while their current project looks on disapprovingly.",
+      "imageUrl": "https://images.unsplash.com/photo-1646369505413-216676fef89c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxwcm9ncmFtbWVyJTIwbWVtZXxlbnwwfHx8fDE3NzEwMjg1MjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "programmer meme"
+    },
+    {
+      "id": "galaxy-brain",
+      "description": "Expanding Brain: Shows levels of affection from 'liking your code' to 'resolving your merge conflicts'.",
+      "imageUrl": "https://images.unsplash.com/photo-1758718035380-c189ac30a272?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxzcGFjZSUyMGJyYWlufGVufDB8fHx8MTc3MTAyODUyNnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "space brain"
+    },
+    {
+      "id": "is-this-love",
+      "description": "Is This a Pigeon?: An android character pointing at a butterfly, asking 'Is this love?'.",
+      "imageUrl": "https://images.unsplash.com/photo-1693491781694-360ca58b07ec?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxhbmltZSUyMGJ1dHRlcmZseXxlbnwwfHx8fDE3NzEwMjg1MjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "anime butterfly"
+    },
+    {
+      "id": "commit-heart",
+      "description": "A vector heart made of git commit graphs, showing two branches merging into one.",
+      "imageUrl": "https://images.unsplash.com/photo-1715111965541-7cdbd8d1aa5b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxoZWFydCUyMGlsbHVzdHJhdGlvbnxlbnwwfHx8fDE3NzEwMjg1MjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "heart illustration"
+    },
+    {
+      "id": "drake-hotline",
+      "description": "Drake Hotline Bling: Drake disapproves of spaghetti code but approves of clean, modular code.",
+      "imageUrl": "https://images.unsplash.com/photo-1763844669613-563f1ef49ac9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxtYW4lMjBnZXN0dXJpbmd8ZW58MHx8fHwxNzcxMDI4NTI2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "man gesturing"
+    },
+    {
+      "id": "this-is-fine",
+      "description": "This is Fine: A dog in a burning room, with the caption 'My codebase when you're not around'.",
+      "imageUrl": "https://images.unsplash.com/photo-1654546493292-7df731737090?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8ZG9nJTIwZmlyZXxlbnwwfHx8fDE3NzEwMjg1MjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dog fire"
+    }
+  ]
 }
