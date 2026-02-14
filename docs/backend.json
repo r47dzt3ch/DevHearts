@@ -1,0 +1,33 @@
+{
+  "entities": {
+    "PollVote": {
+      "title": "Poll Vote",
+      "description": "A single vote in the relationship status poll.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "The relationship status voted for.",
+          "enum": ["partnered", "single"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the vote was cast."
+        }
+      },
+      "required": ["status", "createdAt"]
+    }
+  },
+  "auth": {
+    "providers": ["anonymous"]
+  },
+  "firestore": {
+    "/poll-votes/{voteId}": {
+      "schema": {
+        "$ref": "#/entities/PollVote"
+      },
+      "description": "Collection to store all votes for the relationship poll."
+    }
+  }
+}
