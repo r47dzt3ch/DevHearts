@@ -180,7 +180,14 @@ export function MemeEditor({ text, onTextChange }: MemeEditorProps) {
         });
       }
     } catch (error: any) {
-      if (error.name !== 'AbortError') {
+      if (error.name === 'NotAllowedError') {
+        toast({
+          variant: 'destructive',
+          title: 'Sharing Blocked',
+          description:
+            'Your browser or environment blocked the share action. Try downloading and sharing manually.',
+        });
+      } else if (error.name !== 'AbortError') {
         console.error('Share error:', error);
         toast({
           variant: 'destructive',
