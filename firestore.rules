@@ -14,9 +14,27 @@ service cloud.firestore {
       // Allow only authenticated users to create a message
       allow create: if request.auth != null 
                     && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.likeCount == 0
+                    && request.resource.data.likedBy.size() == 0
                     && (!('codeName' in request.resource.data) || (request.resource.data.codeName is string && request.resource.data.codeName.size() <= 50));
-      // Allow authenticated users to update (for liking)
-      allow update: if request.auth != null;
+      
+      // Allow authenticated users to update (for liking/unliking)
+      allow update: if request.auth != null &&
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'likedBy']) &&
+                    (
+                      // Liking
+                      (
+                        request.auth.uid !in resource.data.likedBy &&
+                        request.resource.data.likedBy == resource.data.likedBy + [request.auth.uid] &&
+                        request.resource.data.likeCount == resource.data.likeCount + 1
+                      ) ||
+                      // Unliking
+                      (
+                        request.auth.uid in resource.data.likedBy &&
+                        request.resource.data.likedBy == resource.data.likedBy.removeAll([request.auth.uid]) &&
+                        request.resource.data.likeCount == resource.data.likeCount - 1
+                      )
+                    );
     }
 
     match /private_messages/{privateMessageId} {

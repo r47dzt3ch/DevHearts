@@ -54,6 +54,13 @@
         "likeCount": {
           "type": "number",
           "description": "Number of likes."
+        },
+        "likedBy": {
+          "type": "array",
+          "description": "Array of user UIDs who have liked the message.",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

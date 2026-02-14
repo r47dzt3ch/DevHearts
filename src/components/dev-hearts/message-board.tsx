@@ -3,6 +3,8 @@
 import * as React from 'react';
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   doc,
   increment,
@@ -30,6 +32,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { PrivateMessageDialog } from './private-message-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { FloatingHearts } from './floating-hearts';
+import { cn } from '@/lib/utils';
 
 type Message = {
   id: string;
@@ -41,6 +44,7 @@ type Message = {
   };
   userId: string;
   likeCount?: number;
+  likedBy?: string[];
 };
 
 export function MessageBoard() {
@@ -67,20 +71,25 @@ export function MessageBoard() {
   const { data: messages, loading: messagesLoading } =
     useCollection<Message>(messagesQuery);
 
-  const handleLike = (messageId: string) => {
+  const handleLike = (message: Message) => {
     if (!firestore || !user) return;
 
-    setAnimatingMsgId(messageId);
+    setAnimatingMsgId(message.id);
     setTimeout(() => setAnimatingMsgId(null), 2000); // Animation duration
 
-    const messageRef = doc(firestore, 'messages', messageId);
-    updateDoc(messageRef, {
-      likeCount: increment(1),
-    }).catch(() => {
+    const messageRef = doc(firestore, 'messages', message.id);
+    const userHasLiked = message.likedBy?.includes(user.uid);
+
+    const likeUpdateData = {
+      likedBy: userHasLiked ? arrayRemove(user.uid) : arrayUnion(user.uid),
+      likeCount: increment(userHasLiked ? -1 : 1),
+    };
+
+    updateDoc(messageRef, likeUpdateData).catch(() => {
       const permissionError = new FirestorePermissionError({
         path: messageRef.path,
         operation: 'update',
-        requestResourceData: { likeCount: 'increment' },
+        requestResourceData: { like: !userHasLiked },
       });
       errorEmitter.emit('permission-error', permissionError);
     });
@@ -101,11 +110,13 @@ export function MessageBoard() {
       userId: string;
       codeName?: string;
       likeCount: number;
+      likedBy: string[];
     } = {
       text: newMessage,
       createdAt: serverTimestamp(),
       userId: auth.currentUser.uid,
       likeCount: 0,
+      likedBy: [],
     };
 
     if (codeName.trim()) {
@@ -156,55 +167,69 @@ export function MessageBoard() {
                 </p>
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {messages?.map((msg) => (
-                  <Card
-                    key={msg.id}
-                    className="relative flex flex-col bg-card/50 hover:border-primary/50 transition-colors overflow-hidden"
-                  >
-                    {animatingMsgId === msg.id && <FloatingHearts />}
-                    <CardContent className="p-4 flex-grow">
-                      <pre className="font-code text-sm whitespace-pre-wrap break-words">
-                        <code>{msg.text}</code>
-                      </pre>
-                    </CardContent>
-                    <CardFooter className="p-2 bg-background/50 flex justify-between items-center text-xs text-muted-foreground">
-                      <span>
-                        {msg.codeName ? `~ ${msg.codeName}` : 'anonymous'}
-                        {' - '}
-                        {msg.createdAt
-                          ? formatDistanceToNow(
-                              new Date(msg.createdAt.seconds * 1000),
-                              { addSuffix: true }
-                            )
-                          : 'just now'}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 px-2 text-muted-foreground hover:text-primary hover:bg-primary/10"
-                          onClick={() => handleLike(msg.id)}
-                          disabled={!user}
-                        >
-                          <Heart className="h-4 w-4" />
-                          <span className="ml-1.5 text-sm tabular-nums">
-                            {msg.likeCount || 0}
-                          </span>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 hover:bg-accent/50"
-                          onClick={() => setPmRecipientId(msg.userId)}
-                          disabled={!user || user.uid === msg.userId}
-                        >
-                          <Send className="h-4 w-4 text-accent" />
-                          <span className="sr-only">Send private message</span>
-                        </Button>
-                      </div>
-                    </CardFooter>
-                  </Card>
-                ))}
+                {messages?.map((msg) => {
+                  const userHasLiked = user && msg.likedBy?.includes(user.uid);
+                  return (
+                    <Card
+                      key={msg.id}
+                      className="relative flex flex-col bg-card/50 hover:border-primary/50 transition-colors overflow-hidden"
+                    >
+                      {animatingMsgId === msg.id && !userHasLiked && (
+                        <FloatingHearts />
+                      )}
+                      <CardContent className="p-4 flex-grow">
+                        <pre className="font-code text-sm whitespace-pre-wrap break-words">
+                          <code>{msg.text}</code>
+                        </pre>
+                      </CardContent>
+                      <CardFooter className="p-2 bg-background/50 flex justify-between items-center text-xs text-muted-foreground">
+                        <span>
+                          {msg.codeName ? `~ ${msg.codeName}` : 'anonymous'}
+                          {' - '}
+                          {msg.createdAt
+                            ? formatDistanceToNow(
+                                new Date(msg.createdAt.seconds * 1000),
+                                { addSuffix: true }
+                              )
+                            : 'just now'}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={cn(
+                              'h-8 px-2 hover:bg-primary/10',
+                              userHasLiked
+                                ? 'text-primary'
+                                : 'text-muted-foreground hover:text-primary'
+                            )}
+                            onClick={() => handleLike(msg)}
+                            disabled={!user}
+                          >
+                            <Heart
+                              className={cn('h-4 w-4', userHasLiked && 'fill-current')}
+                            />
+                            <span className="ml-1.5 text-sm tabular-nums">
+                              {msg.likeCount || 0}
+                            </span>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 hover:bg-accent/50"
+                            onClick={() => setPmRecipientId(msg.userId)}
+                            disabled={!user || user.uid === msg.userId}
+                          >
+                            <Send className="h-4 w-4 text-accent" />
+                            <span className="sr-only">
+                              Send private message
+                            </span>
+                          </Button>
+                        </div>
+                      </CardFooter>
+                    </Card>
+                  );
+                })}
               </div>
             </ScrollArea>
             <form onSubmit={handleSubmit} className="flex flex-col gap-2">
