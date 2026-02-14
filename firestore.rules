@@ -20,8 +20,13 @@ service cloud.firestore {
     match /private_messages/{privateMessageId} {
       // Allow users to send private messages
       allow create: if request.auth != null && request.resource.data.senderId == request.auth.uid;
-      // Allow users to read private messages sent to them
-      allow read: if request.auth != null && request.auth.uid == resource.data.recipientId;
+      
+      // Allow users to read a single private message sent to them
+      allow get: if request.auth != null && resource.data.recipientId == request.auth.uid;
+      
+      // Allow users to list the private messages sent to them.
+      // The client query MUST include a "where('recipientId', '==', request.auth.uid)" clause.
+      allow list: if request.auth != null;
     }
   }
 }

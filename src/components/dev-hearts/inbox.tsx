@@ -36,10 +36,11 @@ export function Inbox() {
 
   const messagesQuery = React.useMemo(() => {
     if (!firestore || !user) return null;
+    // NOTE: orderBy was removed to simplify the query and avoid potential
+    // indexing issues that can cause permission errors.
     return query(
       collection(firestore, 'private_messages'),
       where('recipientId', '==', user.uid),
-      orderBy('createdAt', 'desc'),
       limit(100)
     );
   }, [firestore, user]);
@@ -48,6 +49,16 @@ export function Inbox() {
     useCollection<PrivateMessage>(messagesQuery);
 
   const isLoading = userLoading || messagesLoading;
+
+  // Sort messages on the client-side
+  const sortedMessages = React.useMemo(() => {
+    if (!messages) return [];
+    return [...messages].sort((a, b) => {
+      const aTime = a.createdAt?.seconds || 0;
+      const bTime = b.createdAt?.seconds || 0;
+      return bTime - aTime;
+    });
+  }, [messages]);
 
   return (
     <Card className="border-primary/20 shadow-lg shadow-primary/10">
@@ -64,13 +75,13 @@ export function Inbox() {
               <Loader2 className="animate-spin text-primary" />
             </div>
           )}
-          {!isLoading && (!messages || messages.length === 0) && (
+          {!isLoading && (!sortedMessages || sortedMessages.length === 0) && (
             <p className="text-muted-foreground text-center pt-8">
               Your inbox is empty. No secret admirer messages yet!
             </p>
           )}
           <div className="space-y-4">
-            {messages?.map((msg) => (
+            {sortedMessages?.map((msg) => (
               <Card
                 key={msg.id}
                 className="flex flex-col bg-card/50"
