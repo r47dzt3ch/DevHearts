@@ -19,7 +19,7 @@ export function FirebaseProvider({
   value,
 }: {
   children: React.ReactNode;
-  value: FirebaseContextValue;
+  value: FirebaseContextValue | null;
 }) {
   return (
     <FirebaseContext.Provider value={value}>

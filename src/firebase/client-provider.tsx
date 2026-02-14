@@ -13,24 +13,20 @@ export function FirebaseClientProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const firebaseRef = React.useRef<{
+  const [firebase, setFirebase] = React.useState<{
     firebaseApp: FirebaseApp;
     auth: Auth;
     firestore: Firestore;
   } | null>(null);
 
-  if (typeof window !== 'undefined' && !firebaseRef.current) {
-    firebaseRef.current = initializeFirebase();
-  }
-
-  if (!firebaseRef.current) {
-    // During SSR and on the first client render, firebaseRef will be null.
-    // The components that use the firebase hooks should handle this gracefully.
-    return <>{children}</>;
-  }
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setFirebase(initializeFirebase());
+    }
+  }, []);
 
   return (
-    <FirebaseProvider value={firebaseRef.current}>
+    <FirebaseProvider value={firebase}>
       {children}
     </FirebaseProvider>
   );
