@@ -8,12 +8,12 @@ import {
   Share2,
   Sparkles,
   Wand2,
+  Upload,
 } from 'lucide-react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import type { MemeTemplate } from '@/lib/placeholder-images';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -41,10 +41,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
 interface MemeEditorProps {
-  template: MemeTemplate;
   text: string;
   onTextChange: (text: string) => void;
 }
@@ -55,15 +53,15 @@ const formSchema = z.object({
   }),
 });
 
-export function MemeEditor({
-  template,
-  text,
-  onTextChange,
-}: MemeEditorProps) {
+export function MemeEditor({ text, onTextChange }: MemeEditorProps) {
   const { toast } = useToast();
   const [suggestions, setSuggestions] = React.useState<string[]>([]);
   const [isSuggesting, setIsSuggesting] = React.useState(false);
   const memePreviewRef = React.useRef<HTMLDivElement>(null);
+  const [imageUrl, setImageUrl] = React.useState<string>(
+    'https://images.unsplash.com/photo-1715111965541-7cdbd8d1aa5b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxoZWFydCUyMGlsbHVzdHJhdGlvbnxlbnwwfHx8fDE3NzEwMjg1MjZ8MA&ixlib=rb-4.1.0&q=80&w=1080'
+  );
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -72,12 +70,24 @@ export function MemeEditor({
     },
   });
 
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (e.target?.result) {
+          setImageUrl(e.target.result as string);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSuggesting(true);
     setSuggestions([]);
     const result = await suggestMemeCaptionsAction({
       keywords: values.keywords,
-      templateDescription: template.description,
     });
 
     if (result.success && result.suggestions) {
@@ -113,8 +123,7 @@ export function MemeEditor({
           <div
             ref={memePreviewRef}
             className="aspect-[4/3] w-full bg-cover bg-center bg-no-repeat relative"
-            style={{ backgroundImage: `url(${template.imageUrl})` }}
-            data-ai-hint={template.imageHint}
+            style={{ backgroundImage: `url(${imageUrl})` }}
           >
             <pre className="absolute inset-0 flex items-center justify-center p-8">
               <code className="font-code text-white text-2xl text-center break-words whitespace-pre-wrap bg-black/50 p-4 rounded-md drop-shadow-lg">
@@ -158,11 +167,26 @@ export function MemeEditor({
             Meme Editor
           </CardTitle>
           <CardDescription>
-            Enter your custom code or text below. Use the AI tool for creative
-            inspiration!
+            Upload your own image, edit the text, and use the AI tool for
+            creative inspiration!
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleImageChange}
+            accept="image/*"
+            className="hidden"
+          />
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload className="mr-2" />
+            Upload Image
+          </Button>
+
           <Textarea
             placeholder="<3"
             value={text}
