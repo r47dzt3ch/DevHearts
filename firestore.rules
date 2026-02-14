@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /poll-votes/{voteId} {
+      // Allow anyone to read poll results for the chart
+      allow read: if true;
+      // Allow only authenticated users to create a vote
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+  }
+}

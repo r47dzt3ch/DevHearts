@@ -14,9 +14,13 @@
           "type": "string",
           "format": "date-time",
           "description": "Timestamp when the vote was cast."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who cast the vote."
         }
       },
-      "required": ["status", "createdAt"]
+      "required": ["status", "createdAt", "userId"]
     }
   },
   "auth": {

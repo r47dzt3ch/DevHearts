@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import {
   onSnapshot,
   type Query,
+  type CollectionReference,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -30,7 +31,7 @@ export function useCollection<T>(q: Query | null) {
       },
       (error) => {
         const permissionError = new FirestorePermissionError({
-          path: 'unknown collection',
+          path: (q as CollectionReference)?.path ?? 'unknown collection',
           operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);

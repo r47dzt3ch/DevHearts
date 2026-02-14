@@ -113,14 +113,9 @@ export function RelationshipPoll() {
         const permissionError = new FirestorePermissionError({
             path: votesCollection.path,
             operation: 'create',
-            requestResourceData: { status },
+            requestResourceData: { status, userId: auth.currentUser?.uid },
           });
         errorEmitter.emit('permission-error', permissionError);
-        toast({
-            variant: "destructive",
-            title: 'Uh oh! Something went wrong.',
-            description: "Your vote couldn't be saved. Please try again.",
-        });
     }).finally(() => {
         setIsVoting(false);
     });
