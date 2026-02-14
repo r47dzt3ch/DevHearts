@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import * as htmlToImage from 'html-to-image';
 import {
   Copy,
   Download,
@@ -17,11 +18,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import {
   Card,
-  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
+  CardContent,
 } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { suggestMemeCaptionsAction } from '@/app/actions';
@@ -116,6 +117,80 @@ export function MemeEditor({ text, onTextChange }: MemeEditorProps) {
     });
   };
 
+  const handleDownload = React.useCallback(() => {
+    if (memePreviewRef.current === null) {
+      return;
+    }
+
+    htmlToImage
+      .toPng(memePreviewRef.current, { cacheBust: true })
+      .then((dataUrl) => {
+        const link = document.createElement('a');
+        link.download = 'dev-heart-meme.png';
+        link.href = dataUrl;
+        link.click();
+      })
+      .catch((err) => {
+        console.error(err);
+        toast({
+          variant: 'destructive',
+          title: 'Oops!',
+          description: 'Could not download meme. Please try again.',
+        });
+      });
+  }, [memePreviewRef, toast]);
+
+  const handleShare = React.useCallback(async () => {
+    if (memePreviewRef.current === null) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Meme element not found.',
+      });
+      return;
+    }
+
+    try {
+      const blob = await htmlToImage.toBlob(memePreviewRef.current, {
+        cacheBust: true,
+      });
+      if (!blob) throw new Error('Could not generate image blob.');
+
+      const file = new File([blob], 'dev-heart-meme.png', { type: blob.type });
+      const shareData: ShareData = {
+        title: 'Dev Heart Meme',
+        text: text,
+      };
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        shareData.files = [file];
+      }
+
+      if (navigator.share) {
+        await navigator.share(shareData);
+        toast({
+          title: 'Shared!',
+          description: 'Your meme has been shared successfully.',
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Not Supported',
+          description: 'Web Share API is not supported in this browser. Try downloading instead.',
+        });
+      }
+    } catch (error: any) {
+      if (error.name !== 'AbortError') {
+        console.error('Share error:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Sharing Failed',
+          description: 'Something went wrong while trying to share.',
+        });
+      }
+    }
+  }, [memePreviewRef, text, toast]);
+
   return (
     <div className="space-y-8">
       <Card className="overflow-hidden border-primary/20 shadow-lg shadow-primary/10">
@@ -145,6 +220,7 @@ export function MemeEditor({ text, onTextChange }: MemeEditorProps) {
           <Button
             variant="ghost"
             size="icon"
+            onClick={handleDownload}
             className="hover:text-primary hover:bg-primary/10"
           >
             <Download className="h-5 w-5" />
@@ -153,6 +229,7 @@ export function MemeEditor({ text, onTextChange }: MemeEditorProps) {
           <Button
             variant="ghost"
             size="icon"
+            onClick={handleShare}
             className="hover:text-primary hover:bg-primary/10"
           >
             <Share2 className="h-5 w-5" />
