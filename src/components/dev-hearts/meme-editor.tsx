@@ -117,21 +117,13 @@ export function MemeEditor({ text, onTextChange }: MemeEditorProps) {
     });
   };
 
-  const fontFilter = (node: HTMLElement): boolean => {
-    return (
-      node.tagName !== 'LINK' ||
-      !node.href ||
-      !node.href.includes('fonts.googleapis.com')
-    );
-  };
-
   const handleDownload = React.useCallback(() => {
     if (memePreviewRef.current === null) {
       return;
     }
 
     htmlToImage
-      .toPng(memePreviewRef.current, { cacheBust: true, filter: fontFilter })
+      .toPng(memePreviewRef.current, { cacheBust: true, skipFonts: true })
       .then((dataUrl) => {
         const link = document.createElement('a');
         link.download = 'dev-heart-meme.png';
@@ -161,7 +153,7 @@ export function MemeEditor({ text, onTextChange }: MemeEditorProps) {
     try {
       const blob = await htmlToImage.toBlob(memePreviewRef.current, {
         cacheBust: true,
-        filter: fontFilter,
+        skipFonts: true,
       });
       if (!blob) throw new Error('Could not generate image blob.');
 
